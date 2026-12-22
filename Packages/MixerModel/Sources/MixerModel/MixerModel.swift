@@ -100,6 +100,13 @@ public final class MixerModel {
         }
     }
 
+    /// Restores every listed application to normal unity volume (100%).
+    public func resetAll() {
+        for source in sources where volume(for: source) < 0.999 {
+            setVolume(1.0, for: source)
+        }
+    }
+
     /// Closes a recovery notice while leaving the audio path unchanged.
     public func dismissIssue() {
         issue = nil

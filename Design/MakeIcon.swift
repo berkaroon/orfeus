@@ -68,9 +68,9 @@ func renderSquircleAppIcon(pixels: Int) throws -> CGImage {
     ctx.setShadow(
         offset: CGSize(width: 0, height: -s * (12.0 / 1024.0)),
         blur: s * (26.0 / 1024.0),
-        color: CGColor(srgbRed: 0.05, green: 0.07, blue: 0.11, alpha: 0.24)
+        color: CGColor(srgbRed: 0.05, green: 0.09, blue: 0.05, alpha: 0.24)
     )
-    NSColor(srgbRed: 0.953, green: 0.925, blue: 0.882, alpha: 1.0).setFill()
+    NSColor(srgbRed: 228.0 / 255.0, green: 236.0 / 255.0, blue: 224.0 / 255.0, alpha: 1.0).setFill()
     squirclePath.fill()
     ctx.restoreGState()
 
@@ -86,7 +86,7 @@ func renderSquircleAppIcon(pixels: Int) throws -> CGImage {
         yRadius: radius - borderInset * 0.5
     )
     borderPath.lineWidth = borderInset
-    NSColor(srgbRed: 0.14, green: 0.10, blue: 0.08, alpha: 0.12).setStroke()
+    NSColor(srgbRed: 28.0 / 255.0, green: 48.0 / 255.0, blue: 24.0 / 255.0, alpha: 0.14).setStroke()
     borderPath.stroke()
     ctx.restoreGState()
 

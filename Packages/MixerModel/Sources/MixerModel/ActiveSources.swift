@@ -13,6 +13,9 @@ public struct ActiveSource: Identifiable, Equatable, Sendable {
     public let applicationPID: Int32
     let persistenceKey: String?
     let processes: [AudioProcess]
+
+    /// Whether this application currently has an active Core Audio output process.
+    public var isActiveAudio: Bool { !processes.isEmpty }
 }
 
 struct OpenApplication {

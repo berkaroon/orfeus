@@ -71,6 +71,14 @@ import Testing
     }
     #expect(await audio.gains == [Gain(0.5)])
     #expect(preferences.gain(for: "app.test.One") == Gain(0.5))
+    #expect(source.isActiveAudio)
+    model.resetAll()
+    let resetDeadline = ContinuousClock.now + .seconds(2)
+    while preferences.gain(for: "app.test.One") != .unity, ContinuousClock.now < resetDeadline {
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(model.volume(for: source) == 1)
+    #expect(preferences.gain(for: "app.test.One") == .unity)
     await model.shutDown()
 }
 

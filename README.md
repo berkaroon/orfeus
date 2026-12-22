@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/berkaroon/Orfeus/raw/main/dist/Orfeus.dmg">
-    <img src="https://img.shields.io/badge/Download-Orfeus.dmg-241A15?style=for-the-badge&logo=apple&logoColor=white" alt="Download Orfeus.dmg" />
+    <img src="https://img.shields.io/badge/Download-Orfeus.dmg-1C3018?style=for-the-badge&logo=apple&logoColor=white" alt="Download Orfeus.dmg" />
   </a>
   <img src="https://img.shields.io/badge/macOS-14.2%2B-0A84FF?style=for-the-badge" alt="macOS 14.2+" />
   <img src="https://img.shields.io/badge/Swift-6-F05138?style=for-the-badge&logo=swift&logoColor=white" alt="Swift 6" />
@@ -24,8 +24,8 @@
 
 ## Download & Install
 
-- **Direct Download:** [**Orfeus.dmg**](https://github.com/berkaroon/Orfeus/raw/main/dist/Orfeus.dmg) (`2.1 MB`, Universal `arm64 + x86_64`)
-- **SHA-256:** `74f76c9e72e794bbf9adcc2aef2da70fbfc46254f7ea3c7390e50909c72c0bd6`
+- **Direct Download:** [**Orfeus.dmg**](https://github.com/berkaroon/Orfeus/raw/main/dist/Orfeus.dmg) (`2.2 MB`, Universal `arm64 + x86_64`)
+- **SHA-256:** `d1150830db73aaf0878f477cb64ce596cf9583be195e1c5c406b6585f2218af6`
 
 ### Installation Steps
 1. Open **`Orfeus.dmg`** and drag **Orfeus.app** into your **Applications** folder.

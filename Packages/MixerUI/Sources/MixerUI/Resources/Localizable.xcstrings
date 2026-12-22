@@ -1,12 +1,172 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "AUDIO MIXER": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SES MİKSERİ"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koyu"
+          }
+        }
+      }
+    },
+    "Switch appearance": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temayı değiştir"
+          }
+        }
+      }
+    },
+    "APPS": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UYGULAMA"
+          }
+        }
+      }
+    },
+    "TUNED": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AYARLI"
+          }
+        }
+      }
+    },
+    "%lld active output": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld aktif çıkış"
+          }
+        }
+      }
+    },
+    "Standby": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beklemede"
+          }
+        }
+      }
+    },
+    "Local Core Audio": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerel Core Audio"
+          }
+        }
+      }
+    },
+    "APPLICATIONS": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UYGULAMALAR"
+          }
+        }
+      }
+    },
+    "LEVEL": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SES DÜZEYİ"
+          }
+        }
+      }
+    },
+    "MUTE": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SESSİZ"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi kapat"
+          }
+        }
+      }
+    },
+    "Unmute": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi aç"
+          }
+        }
+      }
+    },
+    "Reset All": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü Sıfırla"
+          }
+        }
+      }
+    },
     "No audio apps are open": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Açık ses uygulaması yok"
+          }
+        }
+      }
+    },
+    "Open a media app or browser to control its volume independently.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesini ayrı ayarlamak için bir medya uygulaması veya tarayıcı açın."
           }
         }
       }
