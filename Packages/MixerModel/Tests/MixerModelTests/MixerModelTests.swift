@@ -1,5 +1,6 @@
 import AudioCore
 import Foundation
+import os
 import Testing
 @testable import MixerModel
 
@@ -15,9 +16,271 @@ import Testing
         AudioProcess(id: 2, pid: 22, bundleID: "app.test.Browser.helper", outputDevices: [3]),
         AudioProcess(id: 5, pid: 23, bundleID: "background.unrelated", outputDevices: [3])
     ]
-    let sources = activeSources(processes: processes, applications: apps) { $0 == 21 ? 20 : nil }
+    let sources = activeSources(
+        processes: processes,
+        applications: apps,
+        responsiblePID: { _ in nil },
+        processPath: { _ in nil },
+        parentPID: { $0 == 21 ? 20 : nil }
+    )
     #expect(sources.map(\.name) == ["Browser", "Player"])
     #expect(sources.first?.processes.map(\.id) == [2, 4])
+}
+
+@Test func excludesIdleAppsRegardlessOfDocumentTypesOrBrowserBundleID() {
+    let apps = [
+        OpenApplication(pid: 10, bundleID: "com.kadmos.macos", name: "Kadmos",
+                        bundleURL: URL(fileURLWithPath: "/Applications/Kadmos.app")),
+        OpenApplication(pid: 20, bundleID: "com.apple.Safari", name: "Safari",
+                        bundleURL: URL(fileURLWithPath: "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app")),
+        OpenApplication(pid: 30, bundleID: "com.spotify.client", name: "Spotify",
+                        bundleURL: URL(fileURLWithPath: "/Applications/Spotify.app"))
+    ]
+    let sources = activeSources(
+        processes: [],
+        applications: apps,
+        responsiblePID: { _ in nil },
+        processPath: { _ in nil },
+        parentPID: { _ in nil }
+    )
+    #expect(sources.isEmpty)
+}
+
+@Test func rejectsXPCHelpersAppExtensionsNestedHelpersAndSystemAccessoryAgents() {
+    let rejectedSnapshots = [
+        RunningApplicationSnapshot(
+            pid: 101,
+            bundleID: "com.apple.WebKit.GPU",
+            localizedName: "Safari Graphics and Media",
+            bundleURL: URL(fileURLWithPath: "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc"),
+            activationKind: .accessory
+        ),
+        RunningApplicationSnapshot(
+            pid: 102,
+            bundleID: "com.apple.WebKit.WebThumbnailExtension",
+            localizedName: "WebThumbnailExtension",
+            bundleURL: URL(fileURLWithPath: "/System/Library/Frameworks/QuickLookUI.framework/PlugIns/WebThumbnailExtension.appex"),
+            activationKind: .accessory
+        ),
+        RunningApplicationSnapshot(
+            pid: 103,
+            bundleID: "com.google.GeminiMacOS.Launcher",
+            localizedName: "GeminiAppLauncher",
+            bundleURL: URL(fileURLWithPath: "/Applications/Gemini.app/Contents/Helpers/GeminiAppLauncher.app"),
+            activationKind: .regular
+        ),
+        RunningApplicationSnapshot(
+            pid: 104,
+            bundleID: "com.google.antigravity.helper",
+            localizedName: "Antigravity Helper",
+            bundleURL: URL(fileURLWithPath: "/Applications/Antigravity.app/Contents/Frameworks/Antigravity Helper.app"),
+            activationKind: .accessory
+        ),
+        RunningApplicationSnapshot(
+            pid: 105,
+            bundleID: "com.apple.controlcenter",
+            localizedName: "Control Center",
+            bundleURL: URL(fileURLWithPath: "/System/Library/CoreServices/ControlCenter.app"),
+            activationKind: .accessory
+        ),
+        RunningApplicationSnapshot(
+            pid: 106,
+            bundleID: "com.apple.mediaremoteuiservice",
+            localizedName: "\u{200E}",
+            bundleURL: URL(fileURLWithPath: "/System/Library/CoreServices/MediaRemoteUIService.app"),
+            activationKind: .regular
+        ),
+        RunningApplicationSnapshot(
+            pid: 107,
+            bundleID: "com.thirdparty.Agent",
+            localizedName: "Delegated Helper",
+            bundleURL: URL(fileURLWithPath: "/Applications/DelegatedHelper.app"),
+            activationKind: .accessory
+        )
+    ]
+
+    for snapshot in rejectedSnapshots {
+        let host = hostApplication(from: snapshot, currentPID: 999) { pid in
+            pid == 107 ? 500 : pid
+        }
+        #expect(host == nil, "Expected \(snapshot.localizedName ?? snapshot.bundleID ?? "unknown") to be rejected")
+    }
+
+    let safari = hostApplication(
+        from: RunningApplicationSnapshot(
+            pid: 201,
+            bundleID: "com.apple.Safari",
+            localizedName: "Safari",
+            bundleURL: URL(fileURLWithPath: "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"),
+            activationKind: .regular
+        ),
+        currentPID: 999,
+        responsiblePID: { $0 }
+    )
+    #expect(safari?.id == "com.apple.Safari")
+
+    let darkNoise = hostApplication(
+        from: RunningApplicationSnapshot(
+            pid: 202,
+            bundleID: "com.darknoise.macos",
+            localizedName: "Dark Noise",
+            bundleURL: URL(fileURLWithPath: "/Applications/DarkNoise.app"),
+            activationKind: .accessory
+        ),
+        currentPID: 999,
+        responsiblePID: { $0 }
+    )
+    #expect(darkNoise?.id == "com.darknoise.macos")
+}
+
+@Test func attributesSharedWebKitGPUProcessesToExactResponsibleHostApps() {
+    let applications = [
+        OpenApplication(pid: 100, bundleID: "com.google.GeminiMacOS", name: "Gemini",
+                        bundleURL: URL(fileURLWithPath: "/Applications/Gemini.app")),
+        OpenApplication(pid: 200, bundleID: "com.apple.Safari", name: "Safari",
+                        bundleURL: URL(fileURLWithPath: "/Applications/Safari.app"))
+    ]
+    let processes = [
+        AudioProcess(id: 21, pid: 201, bundleID: "com.apple.WebKit.GPU", outputDevices: [5]),
+        AudioProcess(id: 31, pid: 301, bundleID: "com.apple.WebKit.GPU", outputDevices: [5])
+    ]
+    let responsibleMap: [Int32: Int32] = [
+        101: 100,
+        201: 200,
+        301: 300
+    ]
+
+    let sources = activeSources(
+        processes: processes,
+        applications: applications,
+        responsiblePID: { responsibleMap[$0] },
+        processPath: { _ in nil },
+        parentPID: { _ in 1 }
+    )
+
+    #expect(sources.count == 1)
+    #expect(sources.first?.id == "com.apple.Safari")
+    #expect(sources.first?.isActiveAudio == true)
+    #expect(sources.first?.applicationPID == 200)
+    #expect(sources.first?.persistenceKey == "com.apple.Safari")
+    #expect(sources.first?.processes.map(\.pid) == [201])
+}
+
+@Test func attributesDetachedBundleHelpersViaExecutablePathContainment() {
+    let applications = [
+        OpenApplication(pid: 400, bundleID: "com.example.Player", name: "Player",
+                        bundleURL: URL(fileURLWithPath: "/Applications/Player.app"))
+    ]
+    let processes = [
+        AudioProcess(id: 41, pid: 405, bundleID: nil, outputDevices: [5])
+    ]
+
+    let sources = activeSources(
+        processes: processes,
+        applications: applications,
+        responsiblePID: { $0 },
+        processPath: { pid in
+            pid == 405 ? "/Applications/Player.app/Contents/Helpers/AudioWorker" : nil
+        },
+        parentPID: { _ in 1 }
+    )
+
+    #expect(sources.count == 1)
+    #expect(sources.first?.id == "com.example.Player")
+    #expect(sources.first?.processes.map(\.pid) == [405])
+}
+
+@MainActor
+@Test func graceWindowPreventsTrackSkipFlickerThenClearsUnadjustedSilentApp() async {
+    let suite = "grace-tests-" + UUID().uuidString
+    guard let defaults = UserDefaults(suiteName: suite) else {
+        Issue.record("Unable to create local defaults suite")
+        return
+    }
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    let clock = TestClock()
+    let audio = MutableMockAudio()
+    let app = OpenApplication(pid: 50, bundleID: "app.test.Music", name: "Music",
+                              bundleURL: URL(fileURLWithPath: "/Applications/Music.app"))
+    let process = AudioProcess(id: 51, pid: 50, bundleID: "app.test.Music", outputDevices: [3])
+    await audio.setProcesses([process])
+
+    let model = MixerModel(
+        defaults: defaults,
+        audio: audio,
+        graceDuration: .seconds(2),
+        now: { clock.now }
+    ) { [app] }
+
+    await model.refresh()
+    #expect(model.sources.count == 1)
+    #expect(model.sources.first?.isActiveAudio == true)
+
+    await audio.setProcesses([])
+    clock.advance(by: .seconds(1.0))
+    await model.refresh()
+    #expect(model.sources.count == 1)
+    #expect(model.sources.first?.isActiveAudio == false)
+
+    clock.advance(by: .seconds(1.1))
+    await model.refresh()
+    #expect(model.sources.isEmpty)
+
+    await model.shutDown()
+}
+
+@MainActor
+@Test func retainsPausedAppWhileAttenuatedOrMutedAndClearsAfterResetToUnity() async {
+    let suite = "retention-tests-" + UUID().uuidString
+    guard let defaults = UserDefaults(suiteName: suite) else {
+        Issue.record("Unable to create local defaults suite")
+        return
+    }
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    let clock = TestClock()
+    let audio = MutableMockAudio()
+    let app = OpenApplication(pid: 60, bundleID: "app.test.Podcast", name: "Podcast",
+                              bundleURL: URL(fileURLWithPath: "/Applications/Podcast.app"))
+    let process = AudioProcess(id: 61, pid: 60, bundleID: "app.test.Podcast", outputDevices: [3])
+    await audio.setProcesses([process])
+
+    let model = MixerModel(
+        defaults: defaults,
+        audio: audio,
+        graceDuration: .seconds(2),
+        now: { clock.now }
+    ) { [app] }
+
+    await model.refresh()
+    guard let source = model.sources.first else {
+        Issue.record("Expected active Podcast source")
+        return
+    }
+
+    model.setVolume(0.4, for: source)
+    let deadline = ContinuousClock.now + .seconds(2)
+    while await audio.gains != [Gain(0.4)], ContinuousClock.now < deadline {
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(await audio.gains == [Gain(0.4)])
+
+    await audio.setProcesses([])
+    clock.advance(by: .seconds(2.5))
+    await model.refresh()
+
+    #expect(model.sources.count == 1)
+    if let retained = model.sources.first {
+        #expect(retained.isActiveAudio == false)
+        #expect(abs(model.volume(for: retained) - 0.4) < 0.001)
+    }
+
+    model.resetAll()
+    await model.refresh()
+    #expect(model.sources.isEmpty)
+
+    await model.shutDown()
 }
 
 @MainActor
@@ -80,6 +343,37 @@ import Testing
     #expect(model.volume(for: source) == 1)
     #expect(preferences.gain(for: "app.test.One") == .unity)
     await model.shutDown()
+}
+
+private final class TestClock: Sendable {
+    private let current = OSAllocatedUnfairLock(initialState: ContinuousClock.now)
+
+    var now: ContinuousClock.Instant {
+        current.withLock { $0 }
+    }
+
+    func advance(by duration: Duration) {
+        current.withLock { $0 += duration }
+    }
+}
+
+private actor MutableMockAudio: AudioControlling {
+    private var processes: [AudioProcess] = []
+    private(set) var gains: [Gain] = []
+
+    func setProcesses(_ processes: [AudioProcess]) {
+        self.processes = processes
+    }
+
+    func activeProcesses() async -> [AudioProcess] { processes }
+
+    func setGain(_ gain: Gain, appID: String, processes: [AudioProcess]) async throws {
+        gains.append(gain)
+    }
+
+    func reconcile(_ sources: [String: [AudioProcess]]) async -> [String: MixerAudioError] { [:] }
+    func releaseAtUnity(appID: String) async {}
+    func shutdown() async {}
 }
 
 private actor MockAudio: AudioControlling {

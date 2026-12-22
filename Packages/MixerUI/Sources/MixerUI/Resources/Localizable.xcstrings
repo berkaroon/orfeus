@@ -151,22 +151,22 @@
         }
       }
     },
-    "No audio apps are open": {
+    "No active audio": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık ses uygulaması yok"
+            "value": "Aktif ses çalan uygulama yok"
           }
         }
       }
     },
-    "Open a media app or browser to control its volume independently.": {
+    "Play audio in an app to adjust its volume here.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesini ayrı ayarlamak için bir medya uygulaması veya tarayıcı açın."
+            "value": "Sesini ayarlamak için bir uygulamada ses oynatın."
           }
         }
       }

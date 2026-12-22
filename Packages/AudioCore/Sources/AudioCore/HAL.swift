@@ -31,6 +31,15 @@ public enum MixerAudioError: Error, Equatable, Sendable {
     case captureUnavailable
 }
 
+struct ProcessSnapshot: Equatable, Sendable {
+    let id: AudioObjectID
+    let pid: pid_t
+    let bundleID: String?
+    let isRunning: Bool
+    let isRunningOutput: Bool
+    let outputDevices: [AudioObjectID]
+}
+
 enum HAL {
     static let system = AudioObjectID(kAudioObjectSystemObject)
 
@@ -87,20 +96,68 @@ enum HAL {
         return value?.takeRetainedValue() as String?
     }
 
+    static func isActiveOutputDevice(_ device: AudioObjectID) -> Bool {
+        guard device != AudioObjectID(kAudioObjectUnknown),
+              let uid = string(device, kAudioDevicePropertyDeviceUID),
+              !uid.isEmpty,
+              !uid.hasPrefix("com.orfeus.macos."),
+              let streams = objects(device, kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput),
+              !streams.isEmpty else { return false }
+        var runningSomewhere: UInt32 = 0
+        return read(device, address(kAudioDevicePropertyDeviceIsRunningSomewhere), into: &runningSomewhere)
+            && runningSomewhere == 1
+    }
+
+    static func filterOutputProcesses(
+        _ snapshots: [ProcessSnapshot],
+        currentPID: pid_t = getpid(),
+        isValidOutputDevice: (AudioObjectID) -> Bool
+    ) -> [AudioProcess] {
+        snapshots.compactMap { snapshot in
+            guard snapshot.id != AudioObjectID(kAudioObjectUnknown),
+                  snapshot.pid > 0,
+                  snapshot.pid != currentPID,
+                  snapshot.isRunning,
+                  snapshot.isRunningOutput else { return nil }
+
+            var seen = Set<AudioObjectID>()
+            let validDevices = snapshot.outputDevices.filter { device in
+                isValidOutputDevice(device) && seen.insert(device).inserted
+            }
+            guard !validDevices.isEmpty else { return nil }
+
+            let trimmedBundleID = snapshot.bundleID?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalizedBundleID = (trimmedBundleID?.isEmpty == false) ? trimmedBundleID : nil
+            return AudioProcess(
+                id: snapshot.id,
+                pid: snapshot.pid,
+                bundleID: normalizedBundleID,
+                outputDevices: validDevices
+            )
+        }
+    }
+
     static func outputProcesses() -> [AudioProcess] {
         let ids = objects(system, kAudioHardwarePropertyProcessObjectList) ?? []
-        return ids.compactMap { id in
+        let snapshots: [ProcessSnapshot] = ids.map { id in
             var running: UInt32 = 0
+            var runningOutput: UInt32 = 0
             var pid: pid_t = 0
-            guard read(id, address(kAudioProcessPropertyIsRunningOutput), into: &running),
-                  running == 1,
-                  read(id, address(kAudioProcessPropertyPID), into: &pid),
-                  pid > 0, pid != getpid() else { return nil }
+            let isRunning = read(id, address(kAudioProcessPropertyIsRunning), into: &running) && running == 1
+            let isRunningOutput = read(id, address(kAudioProcessPropertyIsRunningOutput), into: &runningOutput)
+                && runningOutput == 1
+            _ = read(id, address(kAudioProcessPropertyPID), into: &pid)
             let devices = objects(id, kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeOutput) ?? []
-            return AudioProcess(id: id, pid: pid,
-                                bundleID: string(id, kAudioProcessPropertyBundleID),
-                                outputDevices: devices)
+            return ProcessSnapshot(
+                id: id,
+                pid: pid,
+                bundleID: string(id, kAudioProcessPropertyBundleID),
+                isRunning: isRunning,
+                isRunningOutput: isRunningOutput,
+                outputDevices: devices
+            )
         }
+        return filterOutputProcesses(snapshots, isValidOutputDevice: isActiveOutputDevice)
     }
 
     static func audioFormat(

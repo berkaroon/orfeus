@@ -46,3 +46,58 @@ import Testing
     format.mFormatFlags |= kAudioFormatFlagIsBigEndian
     #expect(PCMLayout(format) == nil)
 }
+
+@Test func filtersDormantAndInputOnlyHALProcesses() {
+    let snapshots = [
+        ProcessSnapshot(id: 10, pid: 100, bundleID: "com.test.Dormant",
+                        isRunning: false, isRunningOutput: true, outputDevices: [5]),
+        ProcessSnapshot(id: 11, pid: 101, bundleID: "com.test.MicOnly",
+                        isRunning: true, isRunningOutput: false, outputDevices: [5]),
+        ProcessSnapshot(id: 12, pid: 102, bundleID: "com.test.Idle",
+                        isRunning: false, isRunningOutput: false, outputDevices: [5]),
+        ProcessSnapshot(id: 13, pid: 103, bundleID: "com.test.Playing",
+                        isRunning: true, isRunningOutput: true, outputDevices: [5])
+    ]
+    let filtered = HAL.filterOutputProcesses(snapshots, currentPID: 999) { $0 == 5 }
+    #expect(filtered == [
+        AudioProcess(id: 13, pid: 103, bundleID: "com.test.Playing", outputDevices: [5])
+    ])
+}
+
+@Test func excludesSelfInvalidPIDsAndZeroObjectIDs() {
+    let snapshots = [
+        ProcessSnapshot(id: 0, pid: 100, bundleID: "com.test.ZeroObj",
+                        isRunning: true, isRunningOutput: true, outputDevices: [5]),
+        ProcessSnapshot(id: 10, pid: 0, bundleID: "com.test.ZeroPID",
+                        isRunning: true, isRunningOutput: true, outputDevices: [5]),
+        ProcessSnapshot(id: 11, pid: -4, bundleID: "com.test.NegPID",
+                        isRunning: true, isRunningOutput: true, outputDevices: [5]),
+        ProcessSnapshot(id: 12, pid: 999, bundleID: "com.orfeus.macos",
+                        isRunning: true, isRunningOutput: true, outputDevices: [5]),
+        ProcessSnapshot(id: 13, pid: 200, bundleID: "com.test.Valid",
+                        isRunning: true, isRunningOutput: true, outputDevices: [5])
+    ]
+    let filtered = HAL.filterOutputProcesses(snapshots, currentPID: 999) { $0 == 5 }
+    #expect(filtered == [
+        AudioProcess(id: 13, pid: 200, bundleID: "com.test.Valid", outputDevices: [5])
+    ])
+}
+
+@Test func rejectsProcessesWithoutValidRunningOutputDevices() {
+    let validDevices: Set<AudioObjectID> = [5, 7]
+    let snapshots = [
+        ProcessSnapshot(id: 10, pid: 100, bundleID: "com.test.NoDevices",
+                        isRunning: true, isRunningOutput: true, outputDevices: []),
+        ProcessSnapshot(id: 11, pid: 101, bundleID: "com.test.InvalidDevicesOnly",
+                        isRunning: true, isRunningOutput: true, outputDevices: [0, 8, 9]),
+        ProcessSnapshot(id: 12, pid: 102, bundleID: "",
+                        isRunning: true, isRunningOutput: true, outputDevices: [7, 0, 5, 7, 8]),
+        ProcessSnapshot(id: 13, pid: 103, bundleID: "  \n ",
+                        isRunning: true, isRunningOutput: true, outputDevices: [5])
+    ]
+    let filtered = HAL.filterOutputProcesses(snapshots, currentPID: 999) { validDevices.contains($0) }
+    #expect(filtered == [
+        AudioProcess(id: 12, pid: 102, bundleID: nil, outputDevices: [7, 5]),
+        AudioProcess(id: 13, pid: 103, bundleID: nil, outputDevices: [5])
+    ])
+}

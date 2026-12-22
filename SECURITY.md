@@ -25,7 +25,7 @@ Please include: affected version, macOS version, reproduction steps, and impact.
 |---|---|
 | Purpose | Per-app volume control on macOS |
 | Audio access | Reads system audio of selected processes with active output via Core Audio process taps, applies gain, and plays it back to the output device |
-| App discovery | Uses the local macOS list of running apps, local app bundle metadata and icons, and Core Audio output activity. Observed app identities are kept in memory for the Orfeus session |
+| App discovery | Matches active Core Audio output processes (and kernel responsible-process / bundle-path relationships for XPC media helpers) against open top-level `.app` bundles. Active-app grace timestamps and non-unity adjustments are kept in memory for the session |
 | Audio storage | **None.** Samples live only in memory buffers and are never written, logged, or transmitted |
 | Network | **None.** No telemetry, analytics, crash upload, or update checks |
 | Microphone | **Not used** |

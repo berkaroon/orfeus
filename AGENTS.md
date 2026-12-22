@@ -5,7 +5,7 @@ Read this file fully before making changes.
 
 ## 1. Project overview
 
-**Orfeus** is a native macOS per-application volume mixer. The menu-bar popover shows open apps with active audio output, recognized media capabilities, prior volume settings, or output previously observed in the current Orfeus session. The user can adjust each listed app independently.
+**Orfeus** is a native macOS per-application volume mixer. The menu-bar popover shows open top-level applications actively producing Core Audio output (with a brief 2-second pause grace window and retention for apps with an active non-unity volume adjustment). The user can adjust each listed app independently.
 
 - Language: **Swift 6** (strict concurrency on)
 - UI: **SwiftUI** first; **AppKit** only where SwiftUI has no equivalent

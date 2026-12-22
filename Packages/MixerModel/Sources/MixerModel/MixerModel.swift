@@ -40,7 +40,9 @@ public final class MixerModel {
     @ObservationIgnored private var shuttingDown = false
     @ObservationIgnored private var updates: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var blocked: [String: ActiveSource] = [:]
-    @ObservationIgnored private var previouslyObserved = Set<String>()
+    @ObservationIgnored private var lastActiveAt: [String: ContinuousClock.Instant] = [:]
+    @ObservationIgnored private let graceDuration: Duration
+    @ObservationIgnored private let now: @Sendable () -> ContinuousClock.Instant
     private var activatedThisLaunch = false
     @ObservationIgnored private var automaticCaptureBlocked = false
     @ObservationIgnored private var deferredRetryID: String?
@@ -50,9 +52,16 @@ public final class MixerModel {
         self.init(defaults: defaults, audio: AudioMixer(), applications: openApplications)
     }
 
-    init(defaults: UserDefaults, audio: any AudioControlling,
-         applications: @escaping @MainActor () -> [OpenApplication]) {
+    init(
+        defaults: UserDefaults,
+        audio: any AudioControlling,
+        graceDuration: Duration = .seconds(2),
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now },
+        applications: @escaping @MainActor () -> [OpenApplication]
+    ) {
         self.audio = audio
+        self.graceDuration = graceDuration
+        self.now = now
         self.applications = applications
         preferences = VolumePreferences(defaults: defaults)
     }
@@ -126,10 +135,17 @@ public final class MixerModel {
         guard !Task.isCancelled, !shuttingDown else { return }
         let inventory = applications()
         let openIDs = Set(inventory.map(\.id))
-        previouslyObserved = previouslyObserved.filter { !$0.hasPrefix("pid:") || openIDs.contains($0) }
-        let knownAudioIDs = previouslyObserved.union(preferences.audioApplicationIDs)
-        let current = activeSources(processes: processes, applications: inventory, knownAudioIDs: knownAudioIDs)
-        previouslyObserved.formUnion(current.lazy.filter { !$0.processes.isEmpty }.map(\.id))
+        let timestamp = now()
+        lastActiveAt = lastActiveAt.filter { id, activeAt in
+            openIDs.contains(id) && (timestamp - activeAt) < graceDuration
+        }
+        let retainedIDs = Set(inventory.filter {
+            hasNonUnityAdjustment(for: $0) || lastActiveAt[$0.id] != nil
+        }.map(\.id))
+        let current = activeSources(processes: processes, applications: inventory, retainedIDs: retainedIDs)
+        for source in current where !source.processes.isEmpty {
+            lastActiveAt[source.id] = timestamp
+        }
         let liveSources = Dictionary(uniqueKeysWithValues: current.lazy
             .filter { !$0.processes.isEmpty }.map { ($0.id, $0.processes) })
 
@@ -145,6 +161,12 @@ public final class MixerModel {
         blocked = blocked.filter { liveSources[$0.key] == $0.value.processes }
         for source in current where source.processes.isEmpty {
             if let gain = desired[source.id] { saveSilentAdjustment(gain, for: source) }
+        }
+        for app in inventory where liveSources[app.id] == nil && desired[app.id] == .unity {
+            desired.removeValue(forKey: app.id)
+            selected.removeValue(forKey: app.id)
+            preferences.save(.unity, for: app.persistenceKey)
+            if deferredRetryID == app.id { deferredRetryID = nil }
         }
         if sources != current { sources = current }
 
@@ -175,15 +197,24 @@ public final class MixerModel {
         }
     }
 
+    private func hasNonUnityAdjustment(for app: OpenApplication) -> Bool {
+        let saved = activatedThisLaunch ? preferences.gain(for: app.persistenceKey) : .unity
+        let effective = desired[app.id] ?? selected[app.id] ?? applied[app.id] ?? saved
+        return effective != .unity
+    }
+
     private func saveSilentAdjustment(_ gain: Gain, for source: ActiveSource) {
         let id = source.id
+        if gain == .unity {
+            selected.removeValue(forKey: id)
+            desired.removeValue(forKey: id)
+            preferences.save(.unity, for: source.persistenceKey)
+            if deferredRetryID == id { deferredRetryID = nil }
+            return
+        }
         if selected[id] != gain {
             selected[id] = gain
             preferences.save(gain, for: source.persistenceKey)
-        }
-        if gain == .unity {
-            desired.removeValue(forKey: id)
-            if deferredRetryID == id { deferredRetryID = nil }
         }
     }
 

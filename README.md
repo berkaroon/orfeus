@@ -25,7 +25,7 @@
 ## Download & Install
 
 - **Direct Download:** [**Orfeus.dmg**](https://github.com/berkaroon/Orfeus/raw/main/dist/Orfeus.dmg) (`2.2 MB`, Universal `arm64 + x86_64`)
-- **SHA-256:** `d1150830db73aaf0878f477cb64ce596cf9583be195e1c5c406b6585f2218af6`
+- **SHA-256:** `f6c1b259c98e1ba76a7885972461c994862f54a3b7e48fe905976006471c6174`
 
 ### Installation Steps
 1. Open **`Orfeus.dmg`** and drag **Orfeus.app** into your **Applications** folder.
@@ -39,7 +39,7 @@
 - **Per-Application Volume Control:** Adjust each audio-producing app independently from the macOS menu bar using native sliders (`0%` mutes, `100%` restores normal unity volume and releases the tap).
 - **Native Core Audio Process Taps:** Uses Apple's process-private `CATapDescription` and `AudioHardwareCreateProcessTap` APIs — no kernel extensions, DriverKit extensions, or HAL virtual drivers required.
 - **Real-Time Click-Free Ramping:** Smooth per-buffer gain ramping via a lock-free C11 atomic handoff (`RTAtomic`), keeping allocations, locks, and logging completely off the audio render thread.
-- **Smart App Discovery & Session Memory:** Known browsers, media, and calling apps (such as Safari and Spotify) can appear immediately when open, even while idle. Volumes chosen while idle are remembered in `UserDefaults` and restored automatically after the first successful adjustment in a session.
+- **Active-Only App Discovery & Session Memory:** Lists only top-level applications actively producing Core Audio output (plus a brief pause grace window to avoid track-skip flicker). Apps with a non-100% volume adjustment remain listed while paused until restored to `100%`, and saved per-app volumes are restored automatically after the first adjustment in a session.
 - **First-Party macOS Feel:** Built strictly with system SwiftUI controls, system app icons, Light/Dark menu-bar template rendering, Reduce Transparency support, VoiceOver accessibility percentages, and English/Turkish localization.
 
 ---
