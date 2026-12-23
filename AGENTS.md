@@ -104,7 +104,7 @@ The app should look and behave as if Apple shipped it. When in doubt, follow the
   **Reduce Transparency**, and **Reduce Motion**.
 - **Accessibility**: every control has an accessibility label, value, and hint; full keyboard
   navigation; VoiceOver tested; sliders expose `accessibilityValue` as a percentage.
-- Standard macOS behaviors: keep native keyboard navigation and ⌘Q. The initial mixer has no standalone Settings scene or Launch at Login registration.
+- Standard macOS behaviors: keep native keyboard navigation, `⌘Q`, background-only `LSUIElement` / `.accessory` menu-bar presence, and optional `SMAppService.mainApp` Launch at Login (auto-enabled on first launch, toggleable in the popover footer).
 - Animations: short, spring-based, system defaults. Honor Reduce Motion.
 - Provide an app icon built to current Apple icon guidelines.
 

@@ -28,6 +28,8 @@ public final class MixerModel {
     public private(set) var sources: [ActiveSource] = []
     /// Most recent actionable failure, shown only after a mixer adjustment.
     public private(set) var issue: Issue?
+    /// Controls automatic background launch at macOS login.
+    public let launchAtLogin: LaunchAtLoginController
 
     private var desired: [String: Gain] = [:]
     private var selected: [String: Gain] = [:]
@@ -64,6 +66,7 @@ public final class MixerModel {
         self.now = now
         self.applications = applications
         preferences = VolumePreferences(defaults: defaults)
+        launchAtLogin = LaunchAtLoginController(defaults: defaults)
     }
 
     /// Begins observing output activity without requesting capture.

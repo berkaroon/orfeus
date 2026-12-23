@@ -24,8 +24,8 @@
 
 ## Download & Install
 
-- **Direct Download:** [**Orfeus.dmg**](https://github.com/berkaroon/Orfeus/raw/main/dist/Orfeus.dmg) (`2.2 MB`, Universal `arm64 + x86_64`)
-- **SHA-256:** `f6c1b259c98e1ba76a7885972461c994862f54a3b7e48fe905976006471c6174`
+- **Direct Download:** [**Orfeus.dmg**](https://github.com/berkaroon/Orfeus/raw/main/dist/Orfeus.dmg) (`2.0 MB`, Universal `arm64 + x86_64`)
+- **SHA-256:** `8c08dda92d2ce26e2fcdcf2bc2e69017a6fe5806719b970d0d01548d886101d5`
 
 ### Installation Steps
 1. Open **`Orfeus.dmg`** and drag **Orfeus.app** into your **Applications** folder.

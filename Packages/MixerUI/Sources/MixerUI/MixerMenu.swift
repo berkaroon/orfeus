@@ -72,7 +72,10 @@ public struct MixerMenu: View {
         }
         .frame(width: 296)
         .background(palette.canvasCream)
-        .task { await model.refresh() }
+        .task {
+            model.launchAtLogin.refresh()
+            await model.refresh()
+        }
     }
 
     // MARK: - App Rows
@@ -283,26 +286,64 @@ public struct MixerMenu: View {
     // MARK: - Footer
 
     private var footerBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
+            Button {
+                if model.launchAtLogin.requiresApproval {
+                    model.launchAtLogin.openLoginItemsSettings()
+                } else {
+                    model.launchAtLogin.setEnabled(!model.launchAtLogin.isEnabled)
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    ZStack {
+                        Rectangle()
+                            .fill(model.launchAtLogin.isEnabled ? palette.sageAccent : Color.clear)
+                            .frame(width: 12, height: 12)
+                            .overlay(
+                                Rectangle()
+                                    .stroke(
+                                        model.launchAtLogin.isEnabled ? palette.sageAccent : palette.borderWarm,
+                                        lineWidth: 1
+                                    )
+                            )
+                        if model.launchAtLogin.isEnabled {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 8, weight: .bold))
+                                .foregroundColor(palette.sageAccentFg)
+                        }
+                    }
+
+                    Text(
+                        model.launchAtLogin.requiresApproval ? "Approve in Login Items" : "Launch at Login",
+                        bundle: .module
+                    )
+                    .font(OrfeusTypography.font(size: 11, weight: .regular))
+                    .foregroundColor(palette.textMuted)
+                    .lineLimit(1)
+                }
+                .frame(height: 22)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Launch at Login", bundle: .module))
+            .accessibilityValue(Text(model.launchAtLogin.isEnabled ? "On" : "Off", bundle: .module))
+
+            Spacer()
+
             if adjustedCount > 0 {
                 Button {
                     model.resetAll()
                 } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "arrow.counterclockwise")
-                            .font(.system(size: 10.5, weight: .semibold))
-                        Text("Reset All", bundle: .module)
-                            .font(OrfeusTypography.font(size: 11.5, weight: .semibold))
-                    }
-                    .foregroundColor(palette.textMuted)
-                    .padding(.horizontal, 4)
-                    .frame(height: 26)
-                    .contentShape(Rectangle())
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(palette.textMuted)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text("Reset All", bundle: .module))
+                .help(Text("Reset All", bundle: .module))
             }
-
-            Spacer()
 
             Button {
                 NSApplication.shared.terminate(nil)

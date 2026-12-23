@@ -392,3 +392,90 @@ private actor MockAudio: AudioControlling {
     func releaseAtUnity(appID: String) async {}
     func shutdown() async {}
 }
+
+@MainActor
+@Test func launchAtLoginAutoRegistersOnFirstLaunchAndRespectsManualDisable() {
+    let suite = "login-item-tests-" + UUID().uuidString
+    guard let defaults = UserDefaults(suiteName: suite) else {
+        Issue.record("Unable to create local defaults suite")
+        return
+    }
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    let service = MockLoginItemManager(initialStatus: .notRegistered, isRunningFromAppBundle: true)
+    let controller = LaunchAtLoginController(defaults: defaults, service: service)
+    #expect(controller.isEnabled == false)
+
+    controller.configureOnLaunch()
+    #expect(controller.isEnabled == true)
+    #expect(service.registerCount == 1)
+
+    controller.setEnabled(false)
+    #expect(controller.isEnabled == false)
+    #expect(service.unregisterCount == 1)
+
+    // Subsequent launch must respect the user's manual opt-out.
+    let relaunched = LaunchAtLoginController(defaults: defaults, service: service)
+    relaunched.configureOnLaunch()
+    #expect(relaunched.isEnabled == false)
+    #expect(service.registerCount == 1)
+}
+
+@MainActor
+@Test func launchAtLoginReflectsRequiresApprovalStatus() {
+    let suite = "login-approval-tests-" + UUID().uuidString
+    guard let defaults = UserDefaults(suiteName: suite) else {
+        Issue.record("Unable to create local defaults suite")
+        return
+    }
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    let service = MockLoginItemManager(initialStatus: .requiresApproval, isRunningFromAppBundle: true)
+    let controller = LaunchAtLoginController(defaults: defaults, service: service)
+    #expect(controller.isEnabled == false)
+    #expect(controller.requiresApproval == true)
+
+    controller.openLoginItemsSettings()
+    #expect(service.openedSettingsCount == 1)
+}
+
+private final class MockLoginItemManager: LoginItemManaging {
+    private struct State: Sendable {
+        var status: LoginItemStatus
+        var registerCount = 0
+        var unregisterCount = 0
+        var openedSettingsCount = 0
+    }
+
+    let isRunningFromAppBundle: Bool
+    private let state: OSAllocatedUnfairLock<State>
+
+    init(initialStatus: LoginItemStatus, isRunningFromAppBundle: Bool) {
+        self.isRunningFromAppBundle = isRunningFromAppBundle
+        self.state = OSAllocatedUnfairLock(initialState: State(status: initialStatus))
+    }
+
+    var status: LoginItemStatus { state.withLock(\.status) }
+    var registerCount: Int { state.withLock(\.registerCount) }
+    var unregisterCount: Int { state.withLock(\.unregisterCount) }
+    var openedSettingsCount: Int { state.withLock(\.openedSettingsCount) }
+
+    func register() throws {
+        state.withLock {
+            $0.registerCount += 1
+            $0.status = .enabled
+        }
+    }
+
+    func unregister() throws {
+        state.withLock {
+            $0.unregisterCount += 1
+            $0.status = .notRegistered
+        }
+    }
+
+    @MainActor
+    func openSystemSettings() {
+        state.withLock { $0.openedSettingsCount += 1 }
+    }
+}

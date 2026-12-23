@@ -67,7 +67,7 @@ Keep this table in sync with the real `.entitlements` and `Info.plist`.
 | `com.apple.security.files.*` | **OFF** | No file access needed |
 | Hardened Runtime | **ON** | Verified on the local app signature. Developer ID and notarization are separate public release steps. |
 | `allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`, `allow-dyld-environment-variables` | **Forbidden** | Weakens code-signing protections |
-| Launch at Login (`SMAppService.mainApp`) | Omitted | The menu-bar app has no login registration or helper bundle. |
+| Launch at Login (`SMAppService.mainApp`) | **ON** | Registers the main `.app` bundle via `SMAppService.mainApp` on first launch (user-toggleable in the menu bar popover and System Settings); zero helper bundle or extra entitlements. |
 
 Rules:
 - Permission denial must degrade gracefully: show a clear in-app explanation and a button that
